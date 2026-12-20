@@ -86,6 +86,9 @@ class TestConfigTypeFromFunction:
         assert nonopt_type.required == ("one", "two")
         assert nonopt_type.positional == ("one", "two")
 
+    def test_doc(self):
+        assert basics.ConfigType(nonopt).doc == "Function taking two non-optional args."
+
     def test_default_types(self):
         test_type = basics.ConfigType(alltypes)
         assert test_type.types == {
@@ -145,6 +148,42 @@ class TestConfigTypeFromClass:
 
         self._test_basics(Class, "Class", two_override="bool")
         assert "interesting" == basics.ConfigType(Class).doc
+
+    def test_config_hint_overrides(self):
+        class kls(NewStyleStrClass):
+            pkgcore_config_type = ConfigHint(
+                types={"three": "ref:repo"},
+                required=["one", "two"],
+                positional=["two", "one"],
+                typename="spork",
+            )
+
+        conf = basics.ConfigType(kls)
+        assert conf.name == "spork"
+        assert conf.types == {"one": "str", "two": "str", "three": "ref:repo"}
+        assert conf.required == ("one", "two")
+        assert conf.positional == ("two", "one")
+
+    def test_config_hint_flags(self):
+        class kls(NewStyleClass):
+            pkgcore_config_type = ConfigHint(allow_unknowns=True, raw_class=True)
+
+        conf = basics.ConfigType(kls)
+        assert conf.allow_unknowns
+        assert conf.raw_class
+        assert not conf.requires_config
+
+        conf = basics.ConfigType(NewStyleClass)
+        assert not conf.allow_unknowns
+        assert not conf.raw_class
+        assert not conf.requires_config
+
+    def test_positional_must_be_required(self):
+        class kls(NewStyleClass):
+            pkgcore_config_type = ConfigHint(positional=["one", "two"])
+
+        with pytest.raises(errors.TypeDefinitionError):
+            basics.ConfigType(kls)
 
     def test_object_init(self):
         class kls:
