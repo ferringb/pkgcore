@@ -143,20 +143,22 @@ class TestConfigTypeFromClass:
         self._test_basics(NewStyleStrClass, "NewStyleStrClass", two_override="str")
 
     def test_config_hint(self):
+        @configurable(types={"two": "bool"}, doc="interesting")
         class Class(NewStyleClass):
-            pkgcore_config_type = ConfigHint(types={"two": "bool"}, doc="interesting")
+            pass
 
         self._test_basics(Class, "Class", two_override="bool")
         assert "interesting" == basics.ConfigType(Class).doc
 
     def test_config_hint_overrides(self):
+        @configurable(
+            typename="spork",
+            types={"three": "ref:repo"},
+            positional=["two", "one"],
+            required=["one", "two"],
+        )
         class kls(NewStyleStrClass):
-            pkgcore_config_type = ConfigHint(
-                types={"three": "ref:repo"},
-                required=["one", "two"],
-                positional=["two", "one"],
-                typename="spork",
-            )
+            pass
 
         conf = basics.ConfigType(kls)
         assert conf.name == "spork"
@@ -165,8 +167,9 @@ class TestConfigTypeFromClass:
         assert conf.positional == ("two", "one")
 
     def test_config_hint_flags(self):
+        @configurable(allow_unknowns=True, raw_class=True)
         class kls(NewStyleClass):
-            pkgcore_config_type = ConfigHint(allow_unknowns=True, raw_class=True)
+            pass
 
         conf = basics.ConfigType(kls)
         assert conf.allow_unknowns
@@ -179,8 +182,9 @@ class TestConfigTypeFromClass:
         assert not conf.requires_config
 
     def test_positional_must_be_required(self):
+        @configurable(positional=["one", "two"])
         class kls(NewStyleClass):
-            pkgcore_config_type = ConfigHint(positional=["one", "two"])
+            pass
 
         with pytest.raises(errors.TypeDefinitionError):
             basics.ConfigType(kls)
@@ -332,6 +336,7 @@ class TestConvertString:
             basics.convert_string(None, source["bool"], "frob")
 
     def test_section_ref(self):
+        @configurable(typename="spoon")
         def spoon():
             """Noop."""
 
@@ -352,6 +357,7 @@ class TestConvertString:
             basics.convert_string(TestCentral(), "missing", "ref:spoon").instantiate()
 
     def test_section_refs(self):
+        @configurable(typename="spoon")
         def spoon():
             """Noop."""
 
